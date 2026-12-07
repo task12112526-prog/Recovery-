@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#153b35" />
+    <title>وصولی مینیجر</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="وصولی مینیجر ہوم">
+        <span class="brand-mark">و</span>
+        <span><strong>وصولی مینیجر</strong><small>قرض، کیس اور تاوان کا حساب</small></span>
+      </a>
+      <label id="top-search-wrap" class="search-box top-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="top-search-input" type="search" placeholder="نام، فون یا NIC سے تلاش کریں" aria-label="ریکارڈ تلاش کریں" />
+      </label>
+      <div class="top-actions">
+        <span id="auth-email" class="auth-email" hidden></span>
+        <button class="button button-outline" id="signout-button" type="button" hidden>سائن آؤٹ</button>
+        <button class="button button-outline" id="demo-data-button" type="button" hidden>نمونہ ڈیٹا شامل کریں</button>
+        <button class="button button-outline" id="export-button" type="button">بیک اپ ڈاؤن لوڈ</button>
+        <button class="button button-outline" id="restore-button" type="button">بیک اپ بحال کریں</button>
+        <input id="restore-file" type="file" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="auth-panel" class="panel auth-panel" hidden>
+        <p class="eyebrow">محفوظ Recovery اکاؤنٹ</p>
+        <h1 id="auth-title">سائن اِن</h1>
+        <p class="intro-copy">صرف manager کے مدعو کردہ accounts سائن اِن کر سکتے ہیں۔</p>
+        <form id="auth-form">
+          <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+          <p id="auth-error" class="form-error" role="alert"></p>
+          <div class="auth-actions">
+            <button class="button button-primary" type="submit" id="auth-submit">سائن اِن</button>
+          </div>
+        </form>
+      </section>
+      <div id="integration-banner" class="integration-banner" role="status" hidden></div>
+      <nav class="section-nav" aria-label="ریکارڈ کی قسم" hidden>
+        <button class="section-tab active" type="button" data-view="loans-view" aria-selected="true">قرض اور وصولی</button>
+        <button class="section-tab" type="button" data-view="cases-view" aria-selected="false">فراڈ کیسز</button>
+        <button class="section-tab" type="button" data-view="taawan-view" aria-selected="false">تاوان</button>
+      </nav>
+      <section id="record-tools" class="record-tools" hidden aria-label="رپورٹس اور ڈیٹا درآمد">
+        <button class="button button-outline" id="export-report-excel" type="button">Excel رپورٹ</button>
+        <button class="button button-outline" id="export-report-pdf" type="button">PDF رپورٹ</button>
+        <button class="button button-outline" id="download-import-workbook" type="button">Excel ٹیمپلیٹ</button>
+        <button class="button button-outline" id="download-import-csv" type="button">CSV ٹیمپلیٹ</button>
+        <button class="button button-primary" id="import-old-data" type="button">پرانا ڈیٹا درآمد کریں</button>
+        <input id="import-old-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+        <p>رپورٹ منتخب ٹیب کے لیے بنے گی۔ Excel ورک بک یا فعال ٹیب کے CSV سے سابقہ ریکارڈ درآمد کریں۔</p>
+      </section>
+      <div class="app-view" id="loans-view" hidden>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">ذاتی وصولی ریکارڈ</p>
+          <h1>قرض اور ادائیگیاں، ایک جگہ</h1>
+          <p class="intro-copy">قرض درج کریں، وصول شدہ قسطیں لکھیں اور باقی رقم دیکھیں۔</p>
+        </div>
+        <span class="local-badge"><span></span>صرف اس ڈیوائس پر محفوظ</span>
+      </section>
+
+      <section class="summary-grid" aria-label="خلاصہ">
+        <article class="summary-card">
+          <span class="summary-icon icon-green">▤</span>
+          <div><p>کل قرض</p><strong id="summary-loans">0</strong><small id="summary-count">0 افراد</small></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon icon-blue">↙</span>
+          <div><p>وصول شدہ</p><strong id="summary-collected">0</strong><small>تمام درج ادائیگیاں</small></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon icon-amber">◷</span>
+          <div><p>بقایا رقم</p><strong id="summary-outstanding">0</strong><small>قرض منہا وصولی</small></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon icon-purple">▣</span>
+          <div><p>فعال قرض</p><strong id="summary-active">0</strong><small>ابھی مکمل نہیں ہوئے</small></div>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel form-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">نیا ریکارڈ</p><h2>قرض درج کریں</h2></div>
+            <span class="heading-mark">＋</span>
+          </div>
+          <form id="loan-form">
+            <label>قرض لینے والے کا نام<input name="name" required maxlength="100" placeholder="پورا نام" /></label>
+            <label>شناختی کارڈ نمبر (NIC/CNIC) <span class="optional">(اختیاری)</span><input name="nic" type="text" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="xxxxx-xxxxxxx-x" /></label>
+            <label>ولدیت <span class="optional">(اختیاری)</span><input name="fatherName" maxlength="100" placeholder="والد کا نام" /></label>
+            <label>مکمل پتہ <span class="optional">(اختیاری)</span><textarea name="address" rows="2" maxlength="500" placeholder="گھر، گلی، محلہ"></textarea></label>
+            <div class="field-row">
+              <label>ملک <span class="optional">(اختیاری)</span><input name="country" list="loan-country-options" autocomplete="country-name" maxlength="100" /></label>
+              <label>صوبہ / ریاست <span class="optional">(اختیاری)</span><input name="province" list="loan-province-options" maxlength="100" /></label>
+            </div>
+            <datalist id="loan-country-options"></datalist>
+            <datalist id="loan-province-options"></datalist>
+            <div class="field-row">
+              <label>ڈویژن <span class="optional">(اختیاری)</span><input name="division" list="loan-division-options" maxlength="100" /></label>
+              <label>ضلع <span class="optional">(اختیاری)</span><input name="district" list="loan-district-options" maxlength="100" /></label>
+            </div>
+            <datalist id="loan-division-options"></datalist>
+            <datalist id="loan-district-options"></datalist>
+            <div class="field-row">
+              <label>ٹاؤن / شہر <span class="optional">(اختیاری)</span><input name="town" maxlength="100" /></label>
+              <label>تحصیل <span class="optional">(اختیاری)</span><input name="tehsil" maxlength="100" /></label>
+            </div>
+            <div class="field-row">
+              <label>یونین کونسل (UC) <span class="optional">(اختیاری)</span><input name="unionCouncil" maxlength="100" /></label>
+            </div>
+            <label>فون نمبر <span class="optional">(اختیاری)</span><input name="phone" type="tel" maxlength="30" placeholder="03xx xxxxxxx" /></label>
+            <div class="field-row">
+              <label>قرض کی رقم<input name="principal" type="number" min="0.01" step="0.01" required placeholder="0" /></label>
+              <label>کل قابلِ واپسی رقم<input name="totalDue" type="number" min="0.01" step="0.01" required placeholder="0" /></label>
+            </div>
+            <div class="field-row">
+              <label>قسط کی رقم<input name="installment" type="number" min="0.01" step="0.01" required placeholder="0" /></label>
+                <label>اگلی قسط کی تاریخ<input name="dueDate" type="date" required /></label>
+            </div>
+              <label>قسط کا وقفہ
+                <select name="frequency">
+                  <option value="monthly">ہر ماہ</option>
+                  <option value="biweekly">ہر دو ہفتے</option>
+                  <option value="weekly">ہر ہفتہ</option>
+                </select>
+              </label>
+              <label>Email <span class="optional">(اختیاری)</span><input name="email" type="email" maxlength="254" placeholder="name@example.com" /></label>
+            <label>نوٹ <span class="optional">(اختیاری)</span><textarea name="note" rows="2" maxlength="500" placeholder="ضروری تفصیل"></textarea></label>
+              <fieldset class="notification-options">
+                <legend>Reminder کی رضامندی</legend>
+                <label class="check-row"><input name="contactConsent" type="checkbox" /> اس شخص نے reminders کی واضح اجازت دی ہے</label>
+                <div class="channel-options">
+                  <label class="check-row"><input name="channels" type="checkbox" value="sms" /> SMS</label>
+                  <label class="check-row"><input name="channels" type="checkbox" value="email" /> Email</label>
+                  <label class="check-row"><input name="channels" type="checkbox" value="whatsapp" /> WhatsApp</label>
+                </div>
+              </fieldset>
+            <p class="form-hint">کل قابلِ واپسی رقم میں اصل قرض اور طے شدہ اضافی رقم شامل کریں۔ NIC اور پتہ حساس معلومات ہیں؛ local mode میں encrypted نہیں ہوتے۔</p>
+              <button class="button button-primary button-wide" type="submit">قرض محفوظ کریں</button>
+          </form>
+        </aside>
+
+        <section class="panel records-panel">
+          <div class="records-heading">
+            <div><p class="eyebrow">ریکارڈز</p><h2>قرض داروں کی فہرست</h2></div>
+            <span class="record-count" id="record-count">0 ریکارڈ</span>
+          </div>
+          <div class="toolbar">
+            <select id="status-filter" aria-label="قرض کی حالت">
+              <option value="all">تمام قرض</option>
+              <option value="active">فعال</option>
+              <option value="paid">مکمل ادا</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>قرض دار</th><th>کل رقم</th><th>وصول</th><th>بقایا</th><th>اگلی قسط</th><th>حالت</th><th><span class="visually-hidden">کارروائی</span></th></tr></thead>
+              <tbody id="loan-list"></tbody>
+            </table>
+            <div id="empty-state" class="empty-state">
+              <span class="empty-icon">▤</span>
+              <strong>ابھی کوئی قرض درج نہیں</strong>
+              <p>بائیں طرف فارم سے پہلا قرض شامل کریں۔</p>
+            </div>
+          </div>
+        </section>
+      </section>
+      </div>
+
+      <section class="app-view" id="cases-view" hidden>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">کیس کا ریکارڈ</p>
+            <h1>فراڈ کیسز</h1>
+            <p class="intro-copy">کیس کی تفصیل، دعویٰ شدہ رقم اور پیش رفت محفوظ کریں۔</p>
+          </div>
+          <span class="local-badge"><span></span>الزام کا ریکارڈ، عدالتی فیصلہ نہیں</span>
+        </section>
+
+        <section class="summary-grid case-summary" aria-label="فراڈ کیسز کا خلاصہ">
+          <article class="summary-card">
+            <span class="summary-icon icon-purple">▣</span>
+            <div><p>کل کیسز</p><strong id="summary-cases">0</strong><small>درج کیسز</small></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon icon-amber">◷</span>
+            <div><p>دعویٰ شدہ رقم</p><strong id="summary-claimed">0</strong><small>مجموعی رقم</small></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon icon-blue">↻</span>
+            <div><p>زیرِ کارروائی</p><strong id="summary-open-cases">0</strong><small>بند نہیں ہوئے</small></div>
+          </article>
+        </section>
+
+        <section class="workspace case-workspace">
+          <aside class="panel form-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">نیا ریکارڈ</p><h2>نیا کیس درج کریں</h2></div>
+              <span class="heading-mark">＋</span>
+            </div>
+            <form id="case-form">
+              <label>کیس کا عنوان<input name="title" required maxlength="120" placeholder="مثلاً آن لائن ادائیگی کا معاملہ" /></label>
+              <label>متاثرہ فرد / درخواست گزار<input name="complainant" required maxlength="100" placeholder="نام" /></label>
+              <label>درخواست گزار کا شناختی کارڈ نمبر (NIC/CNIC) <span class="optional">(اختیاری)</span><input name="nic" type="text" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="xxxxx-xxxxxxx-x" /></label>
+              <label>ولدیت <span class="optional">(اختیاری)</span><input name="fatherName" maxlength="100" placeholder="والد کا نام" /></label>
+              <label>مکمل پتہ <span class="optional">(اختیاری)</span><textarea name="address" rows="2" maxlength="500" placeholder="گھر، گلی، محلہ"></textarea></label>
+              <div class="field-row">
+                <label>ملک <span class="optional">(اختیاری)</span><input name="country" list="case-country-options" autocomplete="country-name" maxlength="100" /></label>
+                <label>صوبہ / ریاست <span class="optional">(اختیاری)</span><input name="province" list="case-province-options" maxlength="100" /></label>
+              </div>
+              <datalist id="case-country-options"></datalist>
+              <datalist id="case-province-options"></datalist>
+              <div class="field-row">
+                <label>ڈویژن <span class="optional">(اختیاری)</span><input name="division" list="case-division-options" maxlength="100" /></label>
+                <label>ضلع <span class="optional">(اختیاری)</span><input name="district" list="case-district-options" maxlength="100" /></label>
+              </div>
+              <datalist id="case-division-options"></datalist>
+              <datalist id="case-district-options"></datalist>
+              <div class="field-row">
+                <label>ٹاؤن / شہر <span class="optional">(اختیاری)</span><input name="town" maxlength="100" /></label>
+                <label>تحصیل <span class="optional">(اختیاری)</span><input name="tehsil" maxlength="100" /></label>
+              </div>
+              <div class="field-row">
+                <label>یونین کونسل (UC) <span class="optional">(اختیاری)</span><input name="unionCouncil" maxlength="100" /></label>
+              </div>
+              <label>متعلقہ فرد / ادارہ <span class="optional">(اگر معلوم ہو)</span><input name="subject" maxlength="100" placeholder="صرف دستیاب معلومات" /></label>
+              <fieldset class="case-people-options">
+                <legend>کیس میں شامل افراد</legend>
+                <div id="case-people-list" class="case-people-list"></div>
+                <button class="small-button" id="add-case-person" type="button">＋ فرد شامل کریں</button>
+              </fieldset>
+              <div class="field-row">
+                <label>کیس کی قسم
+                  <select name="category">
+                    <option value="online">آن لائن فراڈ</option>
+                    <option value="payment">ادائیگی / ٹرانزیکشن</option>
+                    <option value="identity">شناخت کا غلط استعمال</option>
+                    <option value="other">دیگر</option>
+                  </select>
+                </label>
+                <label>دعویٰ شدہ رقم<input name="claimedAmount" type="number" min="0" step="0.01" value="0" /></label>
+              </div>
+              <div class="field-row">
+                <label>واقعے کی تاریخ<input name="incidentDate" type="date" /></label>
+                <label>کیس کی حالت
+                  <select name="status">
+                    <option value="new">نیا</option>
+                    <option value="review">جائزہ جاری</option>
+                    <option value="reported">ادارے کو رپورٹ</option>
+                    <option value="closed">بند</option>
+                  </select>
+                </label>
+              </div>
+              <label>متاثرہ فرد کا فون <span class="optional">(اختیاری)</span><input name="phone" type="tel" maxlength="30" placeholder="+923xx xxxxxxx" /></label>
+              <label>متاثرہ فرد کا Email <span class="optional">(اختیاری)</span><input name="email" type="email" maxlength="254" placeholder="name@example.com" /></label>
+              <label>اگلی اطلاع کا وقت <span class="optional">(اختیاری؛ پاکستان وقت)</span><input name="followUpAt" type="datetime-local" /></label>
+              <label>تفصیل / حوالہ<input name="reference" maxlength="160" placeholder="مثلاً کیس یا ٹرانزیکشن حوالہ" /></label>
+              <label>واقعے کی تفصیل<textarea name="description" rows="3" required maxlength="1500" placeholder="صرف معلوم حقائق اور تاریخیں لکھیں"></textarea></label>
+              <label>Legal رہنمائی / مشورے کا ریکارڈ <span class="optional">(اختیاری)</span><textarea name="legalGuidance" rows="3" maxlength="2000" placeholder="وکیل یا متعلقہ ماہر کی دی ہوئی رہنمائی"></textarea></label>
+              <label>شرعی رہنمائی کا ریکارڈ <span class="optional">(اختیاری)</span><textarea name="shariahGuidance" rows="3" maxlength="2000" placeholder="مفتی کی دی ہوئی رہنمائی یا فیصلے کا خلاصہ"></textarea></label>
+              <label>فیصلہ دینے والے مفتی کا نام <span class="optional">(اختیاری)</span><input name="decidingMufti" maxlength="120" placeholder="مفتی صاحب / صاحبہ کا نام" /></label>
+              <fieldset class="notification-options">
+                <legend>Case update کی رضامندی</legend>
+                <label class="check-row"><input name="contactConsent" type="checkbox" /> درخواست گزار نے کیس اپ ڈیٹس کی واضح اجازت دی ہے</label>
+                <div class="channel-options">
+                  <label class="check-row"><input name="channels" type="checkbox" value="sms" /> SMS</label>
+                  <label class="check-row"><input name="channels" type="checkbox" value="email" /> Email</label>
+                  <label class="check-row"><input name="channels" type="checkbox" value="whatsapp" /> WhatsApp</label>
+                </div>
+              </fieldset>
+              <p class="form-hint">یہ ریکارڈ الزام درج کرتا ہے؛ کسی فرد یا ادارے کے خلاف جرم ثابت نہیں کرتا۔ Legal اور شرعی رائے ماہر سے لے کر درج کریں؛ ایپ فتویٰ یا قانونی مشورہ نہیں دیتی۔ NIC اور پتہ حساس معلومات ہیں؛ local mode میں encrypted نہیں ہوتے۔</p>
+              <button class="button button-primary button-wide" type="submit">کیس محفوظ کریں</button>
+            </form>
+          </aside>
+
+          <section class="panel records-panel">
+            <div class="records-heading">
+              <div><p class="eyebrow">ریکارڈز</p><h2>فراڈ کیسز کی فہرست</h2></div>
+              <span class="record-count" id="case-record-count">0 کیس</span>
+            </div>
+            <div class="toolbar">
+              <select id="case-status-filter" aria-label="کیس کی حالت">
+                <option value="all">تمام حالتیں</option>
+                <option value="new">نیا</option>
+                <option value="review">جائزہ جاری</option>
+                <option value="reported">ادارے کو رپورٹ</option>
+                <option value="closed">بند</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>کیس</th><th>متاثرہ فرد</th><th>متعلقہ فرد / ادارہ</th><th>دعویٰ شدہ رقم</th><th>تاریخ</th><th>حالت</th><th><span class="visually-hidden">تفصیل</span></th></tr></thead>
+                <tbody id="case-list"></tbody>
+              </table>
+              <div id="case-empty-state" class="empty-state">
+                <span class="empty-icon">▣</span>
+                <strong>ابھی کوئی کیس درج نہیں</strong>
+                <p>کیس کی معلومات درج کرنے کے لیے فارم استعمال کریں۔</p>
+              </div>
+            </div>
+          </section>
+        </section>
+      </section>
+
+      <section class="app-view" id="taawan-view" hidden>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">الگ تاوان ریکارڈ</p>
+            <h1>تاوان کی وصولی</h1>
+            <p class="intro-copy">ایک بار یا قسطوں میں وصولی درج کریں؛ متعلقہ فراڈ کیس اختیاری ہے۔</p>
+          </div>
+          <span class="local-badge"><span></span>قرض سے الگ ریکارڈ</span>
+        </section>
+
+        <section class="summary-grid" aria-label="تاوان کا خلاصہ">
+          <article class="summary-card">
+            <span class="summary-icon icon-purple">▣</span>
+            <div><p>کل تاوان ریکارڈ</p><strong id="summary-taawan-count">0</strong><small>درج معاملات</small></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon icon-amber">◷</span>
+            <div><p>کل طے شدہ رقم</p><strong id="summary-taawan-total">0</strong><small>تمام ریکارڈز</small></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon icon-blue">↙</span>
+            <div><p>کل وصول شدہ</p><strong id="summary-taawan-collected">0</strong><small>درج وصولیاں</small></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon icon-green">◷</span>
+            <div><p>بقایا رقم</p><strong id="summary-taawan-remaining">0</strong><small>وصولی باقی</small></div>
+          </article>
+        </section>
+
+        <section class="workspace case-workspace">
+          <aside class="panel form-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">نیا ریکارڈ</p><h2>تاوان درج کریں</h2></div>
+              <span class="heading-mark">＋</span>
+            </div>
+            <form id="taawan-form">
+              <label>متعلقہ فرد کا نام<input name="personName" required maxlength="100" /></label>
+              <label>شناختی کارڈ نمبر (اختیاری)<input name="nic" type="text" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="xxxxx-xxxxxxx-x" /></label>
+              <label>تاوان کا عنوان<input name="title" required maxlength="120" placeholder="تاوان کا مختصر سبب" /></label>
+              <label>متعلقہ فراڈ کیس <span class="optional">(اختیاری)</span>
+                <select name="caseId"><option value="">کوئی کیس منسلک نہیں</option></select>
+              </label>
+              <label>وصولی کا طریقہ
+                <select name="collectionMode">
+                  <option value="one_time">ایک بار میں</option>
+                  <option value="installments">قسطوں میں</option>
+                </select>
+              </label>
+              <label>کل طے شدہ تاوان<input name="totalAmount" type="number" min="0.01" step="0.01" required /></label>
+              <label id="taawan-installment-wrap" hidden>قسط کی رقم<input name="installmentAmount" type="number" min="0.01" step="0.01" /></label>
+              <label>متوقع وصولی کی تاریخ<input name="dueDate" type="date" required /></label>
+              <div id="taawan-schedule-fields" hidden>
+                <label>قسط کا وقفہ
+                  <select name="frequency">
+                    <option value="monthly">ہر ماہ</option>
+                    <option value="biweekly">ہر دو ہفتے</option>
+                    <option value="weekly">ہر ہفتہ</option>
+                  </select>
+                </label>
+              </div>
+              <label>فون نمبر <span class="optional">(اختیاری)</span><input name="phone" type="tel" maxlength="30" placeholder="+923xx xxxxxxx" /></label>
+              <label>Email <span class="optional">(اختیاری)</span><input name="email" type="email" maxlength="254" /></label>
+              <label>نوٹ <span class="optional">(اختیاری)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+              <fieldset class="notification-options">
+                <legend>Reminder کی رضامندی</legend>
+                <label class="check-row"><input name="contactConsent" type="checkbox" /> متعلقہ فرد نے reminder کی واضح اجازت دی ہے</label>
+                <div class="channel-options">
+                  <label class="check-row"><input name="channels" type="checkbox" value="sms" /> SMS</label>
+                  <label class="check-row"><input name="channels" type="checkbox" value="email" /> Email</label>
+                  <label class="check-row"><input name="channels" type="checkbox" value="whatsapp" /> WhatsApp</label>
+                </div>
+              </fieldset>
+              <p class="form-hint">یہ الگ وصولی ریکارڈ ہے، قرض نہیں۔ تاوان کا فیصلہ اور شرعی یا قانونی حیثیت ماہر سے تصدیق کریں۔</p>
+              <button class="button button-primary button-wide" type="submit">تاوان محفوظ کریں</button>
+            </form>
+          </aside>
+          <section class="panel records-panel">
+            <div class="records-heading">
+              <div><p class="eyebrow">ریکارڈز</p><h2>تاوان کی فہرست</h2></div>
+              <span class="record-count" id="taawan-record-count">0 ریکارڈ</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>متعلقہ فرد / عنوان</th><th>متعلقہ کیس</th><th>کل رقم</th><th>وصول</th><th>بقایا</th><th>طریقہ</th><th><span class="visually-hidden">کارروائی</span></th></tr></thead>
+                <tbody id="taawan-list"></tbody>
+              </table>
+              <div id="taawan-empty-state" class="empty-state">
+                <span class="empty-icon">▣</span>
+                <strong>ابھی تاوان کا ریکارڈ نہیں</strong>
+                <p>تاوان کی الگ وصولی درج کرنے کے لیے فارم استعمال کریں۔</p>
+              </div>
+            </div>
+          </section>
+        </section>
+      </section>
+
+      <dialog id="case-detail-dialog" class="dialog" aria-labelledby="case-detail-title">
+        <div class="dialog-heading"><div><p class="eyebrow">کیس کی تفصیل</p><h2 id="case-detail-title">کیس</h2></div><button class="icon-button" id="close-case-detail" aria-label="بند کریں" type="button">×</button></div>
+        <div id="case-detail-content" class="case-detail-content"></div>
+        <p class="case-disclaimer">یہ درج شدہ دعویٰ ہے، جرم ثابت ہونے کا فیصلہ نہیں۔</p>
+      </dialog>
+
+      <section class="notice">
+        <strong>رازداری کا نوٹ</strong>
+        <span id="privacy-notice-text">Local mode میں NIC، پتہ اور ذاتی ریکارڈ اسی براؤزر میں بغیر encryption محفوظ ہوتے ہیں؛ حقیقی شناختی معلومات صرف محفوظ cloud mode میں درج کریں۔ بیک اپ میں یہ معلومات شامل ہوں گی، اسے محفوظ رکھیں۔</span>
+      </section>
+      <footer>وصولی مینیجر <span>·</span> الگ standalone ایپ</footer>
+    </main>
+
+    <dialog id="payment-dialog" class="dialog">
+      <form id="payment-form" method="dialog">
+        <div class="dialog-heading"><div><p class="eyebrow">قسط وصول کریں</p><h2 id="payment-title">ادائیگی درج کریں</h2></div><button class="icon-button" value="cancel" aria-label="بند کریں" type="button" id="close-payment">×</button></div>
+        <p class="dialog-balance" id="payment-balance"></p>
+        <input name="recordType" type="hidden" value="loan" />
+        <input name="loanId" type="hidden" />
+        <input name="taawanId" type="hidden" />
+        <label>وصول شدہ رقم<input name="amount" type="number" min="0.01" step="0.01" required /></label>
+        <label>وصولی کی تاریخ<input name="date" type="date" required /></label>
+        <label>حوالہ / نوٹ <span class="optional">(اختیاری)</span><input name="note" maxlength="200" placeholder="مثلاً رسید نمبر" /></label>
+        <p class="form-error" id="payment-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-outline" type="button" id="cancel-payment">منسوخ</button><button class="button button-primary" type="submit">وصولی محفوظ کریں</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="history-dialog" class="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">تفصیل</p><h2 id="history-title">ادائیگیوں کی تاریخ</h2></div><button class="icon-button" id="close-history" aria-label="بند کریں">×</button></div>
+      <div id="history-content" class="history-list"></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
